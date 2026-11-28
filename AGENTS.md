@@ -35,9 +35,13 @@ All functional enhancements and reliability improvements must follow the SDD wor
 For a complete step-by-step guide with copy-paste agent prompts, see [docs/DEVELOPER_WORKFLOW.md](docs/DEVELOPER_WORKFLOW.md).
 
 ## Agent Skills Available (`.agents/skills/`)
+- `write-spec`: Turn a request into a self-contained `SPEC-NNN` from `docs/specs/TEMPLATE.md` with testable acceptance criteria.
 - `implement-spec`: Guide implementation of a change against an approved specification.
+- `add-adk-tool`: Checklist and scaffold for adding a safe, state-scoped, idempotent ADK tool.
+- `add-eval-case`: Add a golden evaluation case (offline + live) with expected trajectory and rubric.
 - `debug-failure`: Isolate regressions and diagnose test/evaluation failures systematically.
 - `verify-change`: Execute the full offline verification suite and analyze test output.
 - `review-adk-tool`: Inspect ADK tools for parameter validation, error handling, state scoping, and HITL safety.
 - `handover`: Update project handover documentation and summarize verified repository state.
+- `explain-back`: Run a 5-question interview-style learning check with 0–5 grading and weak-concept tracking.
 
