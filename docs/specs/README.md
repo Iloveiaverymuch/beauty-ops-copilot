@@ -25,6 +25,7 @@ Ce répertoire regroupe les spécifications canoniques de l'ensemble des sous-sy
 | **SPEC-011** | [Advisor Appointment Booking & Retry Policy (W2)](SPEC-011-advisor-appointment-booking.md) | Hold/confirm, HITL `require_confirmation`, `Idempotency-Key`, retries, events | `advisor/appointments.py`, `mock_api/stock_api.py`, `beauty_advisor/agent.py` | `tests/test_appointments.py` |
 | **SPEC-012** | [OpenAPI Tools, BFF Aggregator & Circuit Breaker (W3)](SPEC-012-openapi-tools-bff-and-circuit-breaker.md) | `OpenAPIToolset` allowlist, BFF endpoint, `CircuitBreaker`, typed errors | `advisor/openapi_tools.py`, `advisor/resilience.py`, `advisor/tools.py`, `mock_api/stock_api.py` | `tests/test_openapi_bff_resilience.py` |
 | **SPEC-013** | [Safe BigQuery Analytics & GDPR Customer Memory (W4)](SPEC-013-bigquery-safe-analytics-and-customer-memory.md) | Parameterized BQ tool + bytes cap, cross-session memory + GDPR erasure | `advisor/analytics.py`, `advisor/memory.py`, `docs/ADR-004-bigquery-tools-and-memory.md` | `tests/test_bigquery_and_memory.py` |
+| **SPEC-014** | [Kafka / Redpanda Event-Driven Integration (W5)](SPEC-014-kafka-event-driven-integration.md) | Redpanda Compose, idempotent consumer, per-key versions, DLQ, Pub/Sub ADR | `advisor/events.py`, `docker-compose.yml`, `docs/ADR-005-kafka-and-pubsub.md` | `tests/test_kafka_events.py` |
 
 ---
 
