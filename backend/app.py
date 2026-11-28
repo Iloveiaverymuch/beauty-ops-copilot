@@ -41,6 +41,7 @@ from opentelemetry import trace
 from pydantic import BaseModel, Field
 
 from backend.auth import Principal, require_authenticated, require_reviewer, session_owners
+from backend.llmops import compute_turn_cost_eur
 from backend.telemetry import setup_tracing
 
 setup_tracing()   # BEFORE the agent is imported (engines import it lazily)
@@ -53,8 +54,8 @@ log = logging.getLogger("advisor.backend")
 tracer = trace.get_tracer("advisor.backend")
 STATIC = Path(__file__).resolve().parent / "static"
 ESCALATION_TOOL = "request_human_advisor"
-EUR_PER_M_IN = float(os.getenv("PRICE_EUR_PER_M_INPUT", "0"))      # set from the model's price list to log EUR/turn
-EUR_PER_M_OUT = float(os.getenv("PRICE_EUR_PER_M_OUTPUT", "0"))
+# Pricing rates are read dynamically by backend.llmops.compute_turn_cost_eur:
+# when PRICE_EUR_PER_M_INPUT / PRICE_EUR_PER_M_OUTPUT are unset, cost_eur is "unknown" (never 0.0).
 
 app = FastAPI(title="Beauty Advisor API", version="1.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
@@ -204,7 +205,7 @@ async def chat(req: ChatRequest, principal: Principal = Depends(require_authenti
                           "tokens_in": tok_in, "tokens_out": tok_out, "tokens_thinking": tok_think,
                           "model_calls": model_calls, "tools_ms": round(tool_ms * 1000),
                           "model_ms": ms - round(tool_ms * 1000), "text_chunks": chunks,
-                          "cost_eur": round(tok_in / 1e6 * EUR_PER_M_IN + tok_out / 1e6 * EUR_PER_M_OUT, 6),
+                          "cost_eur": compute_turn_cost_eur(tok_in, tok_out),
                           "tools": tools, "kb_searches": len(kb),
                           "kb_abstained": any(r.get("status") == "no_answer" for r in kb),
                           "api_unavailable": any(r.get("status") == "unavailable" for _, r in results),
@@ -288,7 +289,7 @@ async def chat_confirm(req: ConfirmRequest, principal: Principal = Depends(requi
                           "tokens_in": tok_in, "tokens_out": tok_out, "tokens_thinking": tok_think,
                           "model_calls": model_calls, "tools_ms": round(tool_ms * 1000),
                           "model_ms": ms - round(tool_ms * 1000), "text_chunks": chunks,
-                          "cost_eur": round(tok_in / 1e6 * EUR_PER_M_IN + tok_out / 1e6 * EUR_PER_M_OUT, 6),
+                          "cost_eur": compute_turn_cost_eur(tok_in, tok_out),
                           "tools": tools, "confirmed": req.confirmed, "error": error, "failed": bool(error)}
                 span.set_attributes({k: v for k, v in record.items() if isinstance(v, (int, float, bool, str)) and v is not None})
                 kpi(record)

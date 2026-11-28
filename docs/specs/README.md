@@ -27,6 +27,7 @@ Ce répertoire regroupe les spécifications canoniques de l'ensemble des sous-sy
 | **SPEC-013** | [Safe BigQuery Analytics & GDPR Customer Memory (W4)](SPEC-013-bigquery-safe-analytics-and-customer-memory.md) | Parameterized BQ tool + bytes cap, cross-session memory + GDPR erasure | `advisor/analytics.py`, `advisor/memory.py`, `docs/ADR-004-bigquery-tools-and-memory.md` | `tests/test_bigquery_and_memory.py` |
 | **SPEC-014** | [Kafka / Redpanda Event-Driven Integration (W5)](SPEC-014-kafka-event-driven-integration.md) | Redpanda Compose, idempotent consumer, per-key versions, DLQ, Pub/Sub ADR | `advisor/events.py`, `docker-compose.yml`, `docs/ADR-005-kafka-and-pubsub.md` | `tests/test_kafka_events.py` |
 | **SPEC-015** | [GCP Cloud Run Deployment & Platform ADR (W6)](SPEC-015-gcp-cloud-run-deployment-and-adr.md) | Cloud Run v2 + Cloud SQL + Secret Manager (plan-only), runbook, ADR-006 | `infra/advisor.tf`, `docs/DEPLOY_RUNBOOK.md`, `docs/ADR-006-cloud-run-vs-agent-engine.md` | `tests/test_infra_invariants.py` |
+| **SPEC-016** | [LLMOps KPIs, Honest Cost, Alerts & Eval Gate (W7)](SPEC-016-llmops-kpis-cost-alerts-and-eval-gate.md) | Honest `"unknown"` cost, BQ KPI DDL, SLO alerts, PII-redacted feedback loop, non-zero eval exit | `backend/llmops.py`, `backend/app.py`, `docs/LLMOPS_DASHBOARD.md`, `evals/advisor/run_agent_eval.py` | `tests/test_llmops_and_eval_gate.py` |
 
 ---
 

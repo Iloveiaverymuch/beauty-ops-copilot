@@ -282,6 +282,8 @@ async def main() -> None:
     path = OUT / f"agent_{time.strftime('%Y%m%d_%H%M%S')}.json"
     path.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str))
     print(f"saved {path}")
+    if ok < len(report):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
