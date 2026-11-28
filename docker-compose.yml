@@ -16,5 +16,26 @@ services:
     volumes:
       - pg_sessions_data:/var/lib/postgresql/data
 
+  redpanda:
+    image: redpandadata/redpanda:v24.2.8
+    container_name: beauty-ops-redpanda
+    command:
+      - redpanda start
+      - --overprovisioned
+      - --smp 1
+      - --memory 512M
+      - --reserve-memory 0M
+      - --node-id 0
+      - --check=false
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+    ports:
+      - "19092:19092"
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   pg_sessions_data:

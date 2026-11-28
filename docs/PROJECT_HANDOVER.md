@@ -1,12 +1,12 @@
 # Project handover
 
-Verified on 2026-11-28 (W4 completed on top of `ce39620`). SDD and operational-readiness foundation active:
+Verified on 2026-11-28 (W5 completed on top of PR #10). SDD and operational-readiness foundation active:
 - **Canonical Developer Instructions**: [AGENTS.md](../AGENTS.md) at repository root.
-- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-013 (W4 Safe BigQuery Analytics & GDPR Memory)](specs/SPEC-013-bigquery-safe-analytics-and-customer-memory.md).
-- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **169 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
+- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-014 (W5 Kafka Event-Driven Integration)](specs/SPEC-014-kafka-event-driven-integration.md).
+- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **174 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
 - **Antigravity Skills**: 5 focused skills in `.agents/skills/` (`implement-spec`, `debug-failure`, `verify-change`, `review-adk-tool`, `handover`).
 - **Reliability Backlog**: Prioritized production-hardening roadmap across 11 operational dimensions in [docs/RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md).
-- **Latest Milestone (W4 — SPEC-013)**: Added allowlisted, parameterized BigQuery analytics tool (`advisor/analytics.py` with `maximum_bytes_billed` cap and row/day bounds), cross-session customer preference memory with TTL and GDPR hard-delete (`advisor/memory.py`), and [ADR-004](ADR-004-bigquery-tools-and-memory.md).
+- **Latest Milestone (W5 — SPEC-014)**: Added Redpanda (Kafka API) to `docker-compose.yml`, implemented idempotent `CatalogEventConsumer` (`processed_events` SQLite dedup + per-key monotonic version guard + `<topic>.dlq` poison routing) and `appointment.confirmed` producer in `advisor/events.py`, and authored [ADR-005](ADR-005-kafka-and-pubsub.md) mapping Kafka to GCP Cloud Pub/Sub.
 
 Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The engineering backlog below and in [RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md) feeds W1–W10.
 
@@ -20,7 +20,7 @@ Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The
   - **Dual Web UI (`backend/static/index.html`)**: Sleek dual-tab interface toggling between Léa (B2C) and Copilot (B2B) with live SSE streaming, Human-In-The-Loop interactive approval cards, and governance block alerts.
   - **Defense-in-Depth Guardrails**: Google Cloud Model Armor prompt sanitization (`guardrails/model_armor.py`), zero-token short-circuiting in `before_model_callback`, ADK scoped state anti-IDOR (`user:id`, `temp:last_claim_id`), and ADK platform governance plugin.
   - **Advanced ADK 2.13 Patterns**: Decoupled `SequentialAgent` quote pipeline with strict Pydantic `output_schema` (`advisor/structured_quote.py`), native `ContextCacheConfig`, Google Agent2Agent (A2A) `AgentCard` (`advisor/a2a.py`), and enterprise connector mappings (`advisor/enterprise_connectors.py`).
-  - **Test Suite**: **169 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
+  - **Test Suite**: **174 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
   - **Architecture Dossier & Demo**: 15-minute live demo script (`docs/DEMO_15MIN.md`), 5-page PDF architecture dossier (`docs/beauty_ops_copilot_architecture_dossier.pdf`), and live Google Workspace OAuth roadmap (`docs/GOOGLE_WORKSPACE_LIVE_OAUTH.md`).
 - **Partial/demo:** Google Workspace and retail data are fixtures; human handoff creates a ticket-shaped response only
   (`advisor/tools.py:313`), with no queue, persistence or actual human notification. Claims photo input is a boolean,
