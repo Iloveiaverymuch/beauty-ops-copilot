@@ -247,22 +247,63 @@ def estimate_quantity(sku: str, days: int = 0, months: int = 0) -> dict:
 # ("je ne peux pas vérifier le stock pour le moment") instead of an exception or an invented answer.
 import httpx  # noqa: E402
 
+from advisor.resilience import CircuitBreaker  # noqa: E402
+
 RETAIL_API = os.getenv("RETAIL_API_URL", "http://127.0.0.1:8090")
 API_TIMEOUT_S = float(os.getenv("RETAIL_API_TIMEOUT_S", "1.5"))
 API_RETRIES = int(os.getenv("RETAIL_API_RETRIES", "2"))
 Store = Literal["paris-rivoli", "lyon-part-dieu", "nanterre", "lille-centre", "marseille-prado"]
+_TRANSIENT_HTTP = frozenset({429, 500, 502, 503, 504})
 _http = httpx.Client(timeout=API_TIMEOUT_S)
+_retail_breaker = CircuitBreaker(
+    failure_threshold=int(os.getenv("RETAIL_CB_THRESHOLD", "5")),
+    recovery_timeout_s=float(os.getenv("RETAIL_CB_RECOVERY_S", "30.0")),
+)
+
+
+def _error_type_for(reason: str) -> tuple[str, bool]:
+    if reason == "circuit_open":
+        return "circuit_open", False
+    if reason == "timeout":
+        return "timeout", True
+    if reason.startswith("http "):
+        try:
+            code = int(reason.split(" ", 1)[1])
+        except ValueError:
+            return "upstream_error", False
+        if code in _TRANSIENT_HTTP:
+            return "upstream_5xx" if code >= 500 else "rate_limited", True
+        return "upstream_4xx", False
+    return "network_error", True
+
+
+def _unavailable_response(err: str) -> dict:
+    error_type, retryable = _error_type_for(err)
+    return {
+        "status": "unavailable",
+        "error_type": error_type,
+        "retryable": retryable,
+        "reason": err,
+        "message": UNAVAILABLE,
+    }
 
 
 def _api_get(path: str, params: dict) -> tuple[dict | None, str]:
-    """GET with timeout + retry on transient errors. Returns (json, "") or (None, reason). 4xx are NOT retried
-    (a wrong SKU won't become right on the 2nd try)."""
+    """GET with circuit breaker, timeout, and retry on transient errors only (429/5xx/timeout).
+
+    4xx other than 429 are NOT retried and do NOT trip the circuit breaker.
+    """
+    if not _retail_breaker.allow_request():
+        return None, "circuit_open"
     last = ""
     for attempt in range(API_RETRIES + 1):
         try:
             r = _http.get(f"{RETAIL_API}{path}", params=params)
-            if r.status_code < 500:
-                return (r.json(), "") if r.status_code == 200 else (None, f"http {r.status_code}")
+            if r.status_code == 200:
+                _retail_breaker.record_success()
+                return r.json(), ""
+            if r.status_code < 500 and r.status_code != 429:
+                return None, f"http {r.status_code}"
             last = f"http {r.status_code}"
         except httpx.TimeoutException:
             last = "timeout"
@@ -270,6 +311,7 @@ def _api_get(path: str, params: dict) -> tuple[dict | None, str]:
             last = type(e).__name__
         if attempt < API_RETRIES:
             time.sleep(0.2 * 2 ** attempt)            # 0.2 s, 0.4 s: short, a customer is waiting
+    _retail_breaker.record_failure()
     return None, last
 
 
@@ -288,7 +330,7 @@ def check_availability(sku: str, store: Store) -> dict:
     """
     data, err = _api_get(f"/stock/{sku}", {"store": store})
     if data is None:
-        return {"status": "unavailable", "reason": err, "message": UNAVAILABLE}
+        return _unavailable_response(err)
     return {"status": "ok", **data, "in_stock": data["quantity"] > 0}
 
 
@@ -306,7 +348,27 @@ def delivery_options(sku: str, postcode: str) -> dict:
         return {"status": "error", "message": "postcode must be 5 digits; ask the customer."}
     data, err = _api_get("/delivery", {"sku": sku, "postcode": postcode})
     if data is None:
-        return {"status": "unavailable", "reason": err, "message": UNAVAILABLE}
+        return _unavailable_response(err)
+    return {"status": "ok", **data}
+
+
+def get_product_fulfillment(sku: str, store: Store, postcode: str) -> dict:
+    """Thin BFF tool: fetch product summary, in-store stock, and home delivery options in ONE call.
+
+    Prefer this over calling search_products + check_availability + delivery_options separately
+    when the customer asks about price, store stock, and delivery together.
+    Args:
+        sku: Product SKU (e.g. "LUM-SER-001").
+        store: Store identifier (e.g. "lille-centre").
+        postcode: 5-digit French postcode (e.g. "59000").
+    Returns: {"status": "ok", "sku", "product", "stock", "delivery"} or typed unavailable dict.
+    """
+    if not re.fullmatch(r"\d{5}", postcode or ""):
+        return {"status": "error", "error_type": "validation_error", "retryable": False,
+                "message": "postcode must be 5 digits; ask the customer."}
+    data, err = _api_get(f"/bff/product-fulfillment/{sku}", {"store": store, "postcode": postcode})
+    if data is None:
+        return _unavailable_response(err)
     return {"status": "ok", **data}
 
 

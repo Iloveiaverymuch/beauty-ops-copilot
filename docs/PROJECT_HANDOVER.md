@@ -1,12 +1,12 @@
 # Project handover
 
-Verified on 2026-11-23 (W2 completed on top of `44e6665`). SDD and operational-readiness foundation active:
+Verified on 2026-11-24 (W3 completed on top of `f4fd635`). SDD and operational-readiness foundation active:
 - **Canonical Developer Instructions**: [AGENTS.md](../AGENTS.md) at repository root.
-- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-011 (W2 Advisor Appointment Booking)](specs/SPEC-011-advisor-appointment-booking.md).
-- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **154 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
+- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-012 (W3 OpenAPI Tools, BFF & Circuit Breaker)](specs/SPEC-012-openapi-tools-bff-and-circuit-breaker.md).
+- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **161 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
 - **Antigravity Skills**: 5 focused skills in `.agents/skills/` (`implement-spec`, `debug-failure`, `verify-change`, `review-adk-tool`, `handover`).
 - **Reliability Backlog**: Prioritized production-hardening roadmap across 11 operational dimensions in [docs/RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md).
-- **Latest Milestone (W2 — SPEC-011)**: Added two-phase in-store appointment booking (`hold_slot` → HITL `require_confirmation=True` → `confirm_slot` with stable `Idempotency-Key`), state-only identity/store/contact injection (`user:id`, `user:store`, `user:contact`), transient-only retry policy (`429`/`502`/`503`/`504`/timeout; never `401`/`403`/`404`/`409`), `appointment.confirmed` domain event emission, and `review-adk-tool` audit table.
+- **Latest Milestone (W3 — SPEC-012)**: Added ADK 2.13.0 `OpenAPIToolset` (`advisor/openapi_tools.py`, strict read-only allowlist), thin BFF endpoint (`GET /bff/product-fulfillment/{sku}`) + measured comparison in `evals/FINDINGS.md` (`n = 20`: 1 call vs 3 calls, `-48%` local ASGI p50, `-6.2%` payload), and `CircuitBreaker` (`advisor/resilience.py`) + typed errors wired into `advisor/tools.py`.
 
 Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The engineering backlog below and in [RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md) feeds W1–W10.
 
@@ -20,7 +20,7 @@ Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The
   - **Dual Web UI (`backend/static/index.html`)**: Sleek dual-tab interface toggling between Léa (B2C) and Copilot (B2B) with live SSE streaming, Human-In-The-Loop interactive approval cards, and governance block alerts.
   - **Defense-in-Depth Guardrails**: Google Cloud Model Armor prompt sanitization (`guardrails/model_armor.py`), zero-token short-circuiting in `before_model_callback`, ADK scoped state anti-IDOR (`user:id`, `temp:last_claim_id`), and ADK platform governance plugin.
   - **Advanced ADK 2.13 Patterns**: Decoupled `SequentialAgent` quote pipeline with strict Pydantic `output_schema` (`advisor/structured_quote.py`), native `ContextCacheConfig`, Google Agent2Agent (A2A) `AgentCard` (`advisor/a2a.py`), and enterprise connector mappings (`advisor/enterprise_connectors.py`).
-  - **Test Suite**: **154 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
+  - **Test Suite**: **161 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
   - **Architecture Dossier & Demo**: 15-minute live demo script (`docs/DEMO_15MIN.md`), 5-page PDF architecture dossier (`docs/beauty_ops_copilot_architecture_dossier.pdf`), and live Google Workspace OAuth roadmap (`docs/GOOGLE_WORKSPACE_LIVE_OAUTH.md`).
 - **Partial/demo:** Google Workspace and retail data are fixtures; human handoff creates a ticket-shaped response only
   (`advisor/tools.py:313`), with no queue, persistence or actual human notification. Claims photo input is a boolean,

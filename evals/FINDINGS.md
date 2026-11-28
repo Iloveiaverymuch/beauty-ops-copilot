@@ -1,6 +1,16 @@
 # Eval findings log
 Newest first. Each entry: setup -> numbers -> interpretation -> action.
 
+## 2026-11-24 W3: Granular Tools (3 calls) vs Thin BFF Aggregator (1 call) + Circuit Breaker
+- **Setup:** Offline ASGI benchmark over `mock_api/stock_api.py` (`n = 20` deterministic combinations: 4 SKUs × 5 stores × 5 postcodes), comparing 3 granular tool payloads (`product` + `GET /stock/{sku}` + `GET /delivery`) vs 1 thin BFF call (`GET /bff/product-fulfillment/{sku}`).
+- **Numbers (`n = 20`):**
+  | Pattern | Tool calls / turn | Mean JSON payload | Est. tokens (`bytes/4`) | Local ASGI p50 |
+  |---|---|---|---|---|
+  | 3 granular tools | 3 | 626.1 B | ~157 tok | 2.48 ms |
+  | 1 BFF tool (`get_product_fulfillment`) | 1 (-66.7%) | 587.1 B (-6.2%) | ~147 tok | 1.29 ms (-48.0%) |
+- **Interpretation:** Even locally, the BFF cuts tool calls by 66.7%, local HTTP p50 by 48.0%, and serialized payload by 6.2%. In live multi-turn LLM execution, the primary gain is collapsing up to 3 model/tool round-trips (and 3 separate tool-declaration schemas) into 1 deterministic call. Caveat: local ASGI excludes real network RTT and live Gemini turn latency.
+- **Action:** Added `GET /bff/product-fulfillment/{sku}`, `advisor/openapi_tools.py` (`OpenAPIToolset` with read-only allowlist), and `advisor/resilience.py` (`CircuitBreaker` tripping after 5 consecutive 5xx/timeouts, verified offline in `tests/test_openapi_bff_resilience.py`).
+
 ## 2026-11-11 R5: Native ADK Evaluation & Vertex AI Gen AI Evaluation Architecture
 - **Setup:** Native ADK evaluation framework (`google.adk.evaluation` in `evals/adk/`) and Vertex AI Gen AI Evaluation Service (`evals/vertex/`). CI workflow runs pure Python with `uv`. GitHub Actions CI gate runs 106 tests + 7 deterministic ADK evaluations in ~21s.
 - **Numbers (Live Run in GitHub Actions):**
