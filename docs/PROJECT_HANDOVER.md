@@ -1,12 +1,12 @@
 # Project handover
 
-Verified on 2026-11-28 (W5 completed on top of PR #10). SDD and operational-readiness foundation active:
+Verified on 2026-11-28 (W6 completed on top of PR #11). SDD and operational-readiness foundation active:
 - **Canonical Developer Instructions**: [AGENTS.md](../AGENTS.md) at repository root.
-- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-014 (W5 Kafka Event-Driven Integration)](specs/SPEC-014-kafka-event-driven-integration.md).
-- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **174 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
+- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-015 (W6 GCP Cloud Run Deployment & Platform ADR)](specs/SPEC-015-gcp-cloud-run-deployment-and-adr.md).
+- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **178 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
 - **Antigravity Skills**: 5 focused skills in `.agents/skills/` (`implement-spec`, `debug-failure`, `verify-change`, `review-adk-tool`, `handover`).
 - **Reliability Backlog**: Prioritized production-hardening roadmap across 11 operational dimensions in [docs/RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md).
-- **Latest Milestone (W5 — SPEC-014)**: Added Redpanda (Kafka API) to `docker-compose.yml`, implemented idempotent `CatalogEventConsumer` (`processed_events` SQLite dedup + per-key monotonic version guard + `<topic>.dlq` poison routing) and `appointment.confirmed` producer in `advisor/events.py`, and authored [ADR-005](ADR-005-kafka-and-pubsub.md) mapping Kafka to GCP Cloud Pub/Sub.
+- **Latest Milestone (W6 — SPEC-015)**: Added plan-only Terraform (`infra/advisor.tf`: Cloud Run v2 with `cpu_idle=false`, `OTEL_TRACES_SAMPLER=always_on`, `NO_CONTENT`, Cloud SQL Postgres 16, Secret Manager, least-privilege SA), [DEPLOY_RUNBOOK.md](DEPLOY_RUNBOOK.md), [ADR-006](ADR-006-cloud-run-vs-agent-engine.md), and static infra invariant tests.
 
 Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The engineering backlog below and in [RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md) feeds W1–W10.
 
@@ -20,7 +20,7 @@ Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The
   - **Dual Web UI (`backend/static/index.html`)**: Sleek dual-tab interface toggling between Léa (B2C) and Copilot (B2B) with live SSE streaming, Human-In-The-Loop interactive approval cards, and governance block alerts.
   - **Defense-in-Depth Guardrails**: Google Cloud Model Armor prompt sanitization (`guardrails/model_armor.py`), zero-token short-circuiting in `before_model_callback`, ADK scoped state anti-IDOR (`user:id`, `temp:last_claim_id`), and ADK platform governance plugin.
   - **Advanced ADK 2.13 Patterns**: Decoupled `SequentialAgent` quote pipeline with strict Pydantic `output_schema` (`advisor/structured_quote.py`), native `ContextCacheConfig`, Google Agent2Agent (A2A) `AgentCard` (`advisor/a2a.py`), and enterprise connector mappings (`advisor/enterprise_connectors.py`).
-  - **Test Suite**: **174 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
+  - **Test Suite**: **178 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
   - **Architecture Dossier & Demo**: 15-minute live demo script (`docs/DEMO_15MIN.md`), 5-page PDF architecture dossier (`docs/beauty_ops_copilot_architecture_dossier.pdf`), and live Google Workspace OAuth roadmap (`docs/GOOGLE_WORKSPACE_LIVE_OAUTH.md`).
 - **Partial/demo:** Google Workspace and retail data are fixtures; human handoff creates a ticket-shaped response only
   (`advisor/tools.py:313`), with no queue, persistence or actual human notification. Claims photo input is a boolean,
