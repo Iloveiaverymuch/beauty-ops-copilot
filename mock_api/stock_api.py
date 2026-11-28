@@ -20,7 +20,20 @@ from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel
 
 app = FastAPI(title="Mock retail API (stock + delivery)")
-SKUS = {p["sku"] for p in json.loads((Path(__file__).resolve().parents[1] / "advisor" / "data" / "products.json").read_text())}
+_RAW_PRODUCTS = json.loads((Path(__file__).resolve().parents[1] / "advisor" / "data" / "products.json").read_text())
+PRODUCTS_BY_SKU = {
+    p["sku"]: {
+        "sku": p["sku"],
+        "name": p["name"],
+        "brand": p["brand"],
+        "category": p["category"],
+        "price_eur": p["price_eur"],
+        "promo_price_eur": p.get("promo_price_eur"),
+        "size_ml": p.get("size_ml"),
+    }
+    for p in _RAW_PRODUCTS
+}
+SKUS = set(PRODUCTS_BY_SKU)
 STORES = {"paris-rivoli": "Paris Rivoli", "lyon-part-dieu": "Lyon Part-Dieu", "nanterre": "Nanterre",
           "lille-centre": "Lille Centre", "marseille-prado": "Marseille Prado"}
 FAULT = {"mode": "none"}
@@ -43,13 +56,13 @@ def set_fault(mode: str = Query(pattern="^(none|down|slow)$")):
     return FAULT
 
 
-@app.get("/stores")
+@app.get("/stores", operation_id="get_stores")
 async def stores():
     await _fault()
     return [{"id": k, "name": v} for k, v in STORES.items()]
 
 
-@app.get("/stock/{sku}")
+@app.get("/stock/{sku}", operation_id="get_stock")
 async def stock(sku: str, store: str = Query(...)):
     await _fault()
     if sku not in SKUS:
@@ -62,7 +75,7 @@ async def stock(sku: str, store: str = Query(...)):
             "click_and_collect": "2 h" if qty > 0 else "3 à 5 jours ouvrés"}
 
 
-@app.get("/delivery")
+@app.get("/delivery", operation_id="get_delivery")
 async def delivery(sku: str, postcode: str = Query(pattern=r"^\d{5}$")):
     await _fault()
     if sku not in SKUS:
@@ -83,6 +96,38 @@ async def delivery(sku: str, postcode: str = Query(pattern=r"^\d{5}$")):
     if in_stock:
         opts.append({"type": "express", "eta": business_days(1), "fee_eur": 6.90, "order_before": "13:00"})
     return {"sku": sku, "postcode": postcode, "deliverable": True, "warehouse_in_stock": in_stock, "options": opts}
+
+
+@app.get("/bff/product-fulfillment/{sku}", operation_id="get_product_fulfillment")
+async def product_fulfillment_bff(
+    sku: str,
+    store: str = Query(...),
+    postcode: str = Query(pattern=r"^\d{5}$"),
+):
+    """Thin BFF aggregator: returns product summary + in-store stock + delivery options in ONE call."""
+    await _fault()
+    if sku not in PRODUCTS_BY_SKU:
+        raise HTTPException(404, "unknown sku")
+    if store not in STORES:
+        raise HTTPException(404, "unknown store")
+    stock_info = await stock(sku, store=store)
+    delivery_info = await delivery(sku, postcode=postcode)
+    return {
+        "sku": sku,
+        "product": PRODUCTS_BY_SKU[sku],
+        "stock": {
+            "store": stock_info["store"],
+            "store_name": stock_info["store_name"],
+            "quantity": stock_info["quantity"],
+            "in_stock": stock_info["quantity"] > 0,
+            "click_and_collect": stock_info["click_and_collect"],
+        },
+        "delivery": {
+            "postcode": delivery_info["postcode"],
+            "deliverable": delivery_info["deliverable"],
+            "options": delivery_info["options"],
+        },
+    }
 
 
 # ------------------------------------------------------------------------------------------------- orders + refunds
