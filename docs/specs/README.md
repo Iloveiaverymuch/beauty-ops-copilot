@@ -28,6 +28,7 @@ Ce répertoire regroupe les spécifications canoniques de l'ensemble des sous-sy
 | **SPEC-014** | [Kafka / Redpanda Event-Driven Integration (W5)](SPEC-014-kafka-event-driven-integration.md) | Redpanda Compose, idempotent consumer, per-key versions, DLQ, Pub/Sub ADR | `advisor/events.py`, `docker-compose.yml`, `docs/ADR-005-kafka-and-pubsub.md` | `tests/test_kafka_events.py` |
 | **SPEC-015** | [GCP Cloud Run Deployment & Platform ADR (W6)](SPEC-015-gcp-cloud-run-deployment-and-adr.md) | Cloud Run v2 + Cloud SQL + Secret Manager (plan-only), runbook, ADR-006 | `infra/advisor.tf`, `docs/DEPLOY_RUNBOOK.md`, `docs/ADR-006-cloud-run-vs-agent-engine.md` | `tests/test_infra_invariants.py` |
 | **SPEC-016** | [LLMOps KPIs, Honest Cost, Alerts & Eval Gate (W7)](SPEC-016-llmops-kpis-cost-alerts-and-eval-gate.md) | Honest `"unknown"` cost, BQ KPI DDL, SLO alerts, PII-redacted feedback loop, non-zero eval exit | `backend/llmops.py`, `backend/app.py`, `docs/LLMOPS_DASHBOARD.md`, `evals/advisor/run_agent_eval.py` | `tests/test_llmops_and_eval_gate.py` |
+| **SPEC-017** | [Real A2A Interoperability & Multi-Language Note (W8)](SPEC-017-a2a-interoperability-and-multilang-note.md) | `/.well-known/agent.json`, `/a2a/tasks/send`, A2A client, polyglot ADK note | `advisor/a2a.py`, `backend/app.py`, `docs/ADK_MULTI_LANGUAGE.md` | `tests/test_a2a_live_protocol.py` |
 
 ---
 
