@@ -378,6 +378,22 @@ function renderConfirmationCard(data) {
   </div>`;
 }
 
+const _devTokens = {};
+async function authHeaders(role) {
+  const r = role || (currentEngine === "copilot" ? "reviewer" : "customer");
+  if (!_devTokens[r]) {
+    try {
+      const res = await fetch("/auth/dev-token", {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({role: r})
+      });
+      if (res.ok) { _devTokens[r] = (await res.json()).token; }
+    } catch (e) {}
+  }
+  const h = {"Content-Type": "application/json"};
+  if (_devTokens[r]) h["Authorization"] = "Bearer " + _devTokens[r];
+  return h;
+}
+
 async function confirmAction(callId, confirmed, containerId) {
   const container = document.getElementById(containerId);
   if (container) {
@@ -390,7 +406,7 @@ async function confirmAction(callId, confirmed, containerId) {
   send.disabled = true;
 
   const resp = await fetch("/chat/confirm", {
-    method: "POST", headers: {"Content-Type": "application/json"},
+    method: "POST", headers: await authHeaders(),
     body: JSON.stringify({
       thread_id: sessions[currentEngine].threadId,
       call_id: callId,
@@ -466,7 +482,7 @@ async function ask(text) {
   send.disabled = true;
 
   const resp = await fetch("/chat", {
-    method: "POST", headers: {"Content-Type": "application/json"},
+    method: "POST", headers: await authHeaders(),
     body: JSON.stringify({
       message: text,
       thread_id: sessions[currentEngine].threadId,

@@ -37,7 +37,7 @@ $UVICORN_CMD mock_api.stock_api:app --port 8090 > /tmp/mock_api.log 2>&1 &
 MOCK_PID=$!
 
 echo "🚀 [3/4] Démarrage de l'API Copilot & UI (Port 8000)..."
-$UVICORN_CMD backend.app:app --port 8000 --reload > /tmp/backend.log 2>&1 &
+ALLOW_DEV_TOKENS=1 $UVICORN_CMD backend.app:app --port 8000 --reload > /tmp/backend.log 2>&1 &
 BACKEND_PID=$!
 
 # Fonction de nettoyage sur arrêt (Ctrl+C ou fermeture)

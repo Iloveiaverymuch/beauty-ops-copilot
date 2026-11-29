@@ -25,7 +25,7 @@ Ce document constitue le **support de démonstration en direct** projetable lors
 ### Deux Modes d'Exécution Disponibles
 
 > [!NOTE]
-> - **Mode Hors-Ligne (Vérification Zéro-Configuration)** : Pour valider les 131 tests unitaires et les 7 cas de référence ADK sans compte cloud ni clé API, lancez simplement :
+> - **Mode Hors-Ligne (Vérification Zéro-Configuration)** : Pour valider les 193 tests unitaires, les 7 cas de référence ADK et le contrôle de cohérence documentaire sans compte cloud ni clé API, lancez simplement :
 >   ```bash
 >   uv run scripts/verify.py
 >   ```
@@ -189,8 +189,13 @@ Basculer sur le terminal pour démontrer la solidité du pipeline d'ingénierie.
   uv run scripts/verify.py
   ```
 - **Comportement observé :**
-  - Exécution en parallèle des tests unitaires pytest (**131 passed**) et des 7 benchmarks comportementaux ADK (**7/7 passed**).
-  - Fin d'exécution en **~8 secondes** avec sortie `0`, 0 appel réseau et 0 coût d'inférence.
+  - Exécution de la suite pytest (**193 passed**), des 7 benchmarks comportementaux ADK (**7/7 passed**) et du contrôle documentaire (`scripts/check_docs.py`).
+  - Fin d'exécution avec sortie `0`, 0 appel réseau et 0 coût d'inférence.
+- **Démonstration des Patterns Clés (W1 / W2 / W5 / W7) :**
+  - **W1 — Sessions Multi-Instances & Anti-IDOR** (`tests/test_sessions_and_auth.py`, [ADR-003](ADR-003-sessions-and-ownership.md)) : `DatabaseSessionService` partagé entre 2 instances Cloud Run, jetons signés HMAC (`401` sans jeton, `403` sur reprise de session d'un autre client ou endpoint reviewer).
+  - **W2 — Prise de Rendez-Vous Conseiller en Magasin** (`tests/test_appointments.py`, [SPEC-011](specs/SPEC-011-advisor-appointment-booking.md)) : flux 2 phases `hold_slot` → HITL `require_confirmation=True` → `confirm_slot` avec `Idempotency-Key` stable (double appel = 1 seul RDV, refus = 0 écriture, retries uniquement sur `429/5xx/timeout`, jamais `401/403`).
+  - **W5 — Intégration Événementielle Kafka / Redpanda** (`tests/test_kafka_events.py`, [ADR-005](ADR-005-kafka-and-pubsub.md)) : consommateur idempotent (`processed_events`) rafraîchissant le cache sur `stock.changed`/`product.updated`, garde de version par clé et routage des messages empoisonnés vers `<topic>.dlq`.
+  - **W7 — LLMOps, Coûts Honnêtes & Eval Gate** (`tests/test_llmops_and_eval_gate.py`, [LLMOPS_DASHBOARD.md](LLMOPS_DASHBOARD.md)) : coût `"unknown"` si non configuré (jamais `0.0`), alertes p95 / taux d'erreur / coût, export anonymisé des thumbs-down, et code retour non-nul sur toute régression.
 - **Ce que ce résultat démontre :**
   - **Quality Gate Infranchissable** : Toute régression sur les contrats d'API, les filtres de recherche ou les canaris de sécurité bloque immédiatement le pipeline CI/CD avant merge.
   - **Reproductibilité à Coût Zéro** : L'utilisation de fixtures locales et d'un `InMemoryRunner` permet aux développeurs et aux agents Antigravity d'itérer en continu sans consommer de budget cloud.

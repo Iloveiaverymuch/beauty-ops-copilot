@@ -244,3 +244,27 @@ def test_customer_cannot_open_claim_on_another_customers_order_or_read_their_cla
     alice_read = ctools.get_claim_status(cid, tool_context=alice_ctx)
     assert alice_read["status"] == "refunded"
     assert alice_read["refund_id"] is not None
+
+
+def test_dev_token_endpoint_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("ALLOW_DEV_TOKENS", raising=False)
+    import backend.app as api
+
+    client = TestClient(api.app)
+    assert client.post("/auth/dev-token", json={"role": "customer"}).status_code == 404
+
+
+def test_dev_token_endpoint_issues_valid_token_when_explicitly_enabled(monkeypatch, tmp_path):
+    monkeypatch.setenv("ALLOW_DEV_TOKENS", "1")
+    monkeypatch.setenv("SESSIONS", "memory")
+    import backend.app as api
+
+    session_owners.clear_memory()
+    monkeypatch.setattr(api, "DATA_DIR", tmp_path)
+    client = TestClient(api.app)
+
+    res = client.post("/auth/dev-token", json={"role": "reviewer"})
+    assert res.status_code == 200
+    tok = res.json()["token"]
+    assert res.json()["role"] == "reviewer"
+    assert client.get("/claims/pending", headers={"Authorization": f"Bearer {tok}"}).status_code == 200
