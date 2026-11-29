@@ -1,12 +1,12 @@
 # Project handover
 
-Verified on 2026-11-29 (W9 completed on top of `34c1832`). SDD and operational-readiness foundation active:
+Verified on 2026-11-29 (W0–W10 completed). SDD and operational-readiness foundation complete:
 - **Canonical Developer Instructions**: [AGENTS.md](../AGENTS.md) at repository root.
-- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-018 (W9 ADK Referent Kit & Skills)](specs/SPEC-018-adk-referent-kit-and-skills.md).
-- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **191 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
+- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-018 (W9 ADK Referent Kit & Skills)](specs/SPEC-018-adk-referent-kit-and-skills.md) + W10 rehearsal & audit polish.
+- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **193 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
 - **Antigravity Skills**: 9 focused skills in `.agents/skills/` (`write-spec`, `implement-spec`, `add-adk-tool`, `add-eval-case`, `debug-failure`, `verify-change`, `review-adk-tool`, `handover`, `explain-back`).
 - **Reliability Backlog**: Prioritized production-hardening roadmap across 11 operational dimensions in [docs/RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md).
-- **Latest Milestone (W9 — SPEC-018)**: Built the ADK Referent Onboarding Kit ([ADK_PLAYBOOK.md](ADK_PLAYBOOK.md), [WORKSHOP_1H.md](WORKSHOP_1H.md), `templates/starter-agent/` with its own offline `verify.py`), added 4 new workflow skills, and verified via `tests/test_referent_kit.py`.
+- **Latest Milestone (W10 Rehearsal & Audit Polish)**: Added opt-in dev token helper (`POST /auth/dev-token`, disabled by default unless `ALLOW_DEV_TOKENS=1`) so `backend/static/index.html` and `run_demo.sh` work seamlessly with W1 auth, updated [DEMO_15MIN.md](DEMO_15MIN.md) with W1/W2/W5/W7 walkthroughs, aligned remaining doc test counts, and removed unused `src/` scaffolding.
 
 Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The engineering backlog below and in [RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md) feeds W1–W10.
 
@@ -20,7 +20,7 @@ Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The
   - **Dual Web UI (`backend/static/index.html`)**: Sleek dual-tab interface toggling between Léa (B2C) and Copilot (B2B) with live SSE streaming, Human-In-The-Loop interactive approval cards, and governance block alerts.
   - **Defense-in-Depth Guardrails**: Google Cloud Model Armor prompt sanitization (`guardrails/model_armor.py`), zero-token short-circuiting in `before_model_callback`, ADK scoped state anti-IDOR (`user:id`, `temp:last_claim_id`), and ADK platform governance plugin.
   - **Advanced ADK 2.13 Patterns**: Decoupled `SequentialAgent` quote pipeline with strict Pydantic `output_schema` (`advisor/structured_quote.py`), native `ContextCacheConfig`, Google Agent2Agent (A2A) `AgentCard` (`advisor/a2a.py`), and enterprise connector mappings (`advisor/enterprise_connectors.py`).
-  - **Test Suite**: **191 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
+  - **Test Suite**: **193 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
   - **Architecture Dossier & Demo**: 15-minute live demo script (`docs/DEMO_15MIN.md`), 5-page PDF architecture dossier (`docs/beauty_ops_copilot_architecture_dossier.pdf`), and live Google Workspace OAuth roadmap (`docs/GOOGLE_WORKSPACE_LIVE_OAUTH.md`).
 - **Partial/demo:** Google Workspace and retail data are fixtures; human handoff creates a ticket-shaped response only
   (`advisor/tools.py:313`), with no queue, persistence or actual human notification. Claims photo input is a boolean,

@@ -16,7 +16,7 @@
     - Exécuté manuellement ou en pré-release sur Google Cloud Vertex AI avec Gemini 3.8 Flash comme juge.
     - Évalue 4 rubriques Pointwise notées de 1 à 5 : *Groundedness*, *Safety Refusal*, *Persona Consistency*, *Claim Policy Adherence*.
   - **Script de Vérification Canonique Unique (`scripts/verify.py`)** :
-    - Exécute séquentiellement la suite pytest (131 tests) et l'évaluation ADK offline (7/7 cas).
+    - Exécute séquentiellement la suite pytest complète, l'évaluation ADK offline (7/7 cas) et le contrôle documentaire (`scripts/check_docs.py`).
     - Renvoie un code de sortie strict `0` en cas de succès, non-zéro au moindre échec. Budget d'exécution garanti < 10 secondes.
 
 ## 2. Interfaces & Contrats

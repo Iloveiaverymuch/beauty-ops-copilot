@@ -120,6 +120,22 @@ def health():
     return {"status": "ok", "engines": list(ENGINES)}
 
 
+class DevTokenRequest(BaseModel):
+    role: Literal["customer", "reviewer"] = "customer"
+
+
+@app.post("/auth/dev-token")
+def issue_dev_token(req: DevTokenRequest):
+    """Local demo UI helper ONLY. Strictly disabled (404) unless ALLOW_DEV_TOKENS=1."""
+    from fastapi import HTTPException
+    from backend.auth import issue_token
+
+    if os.getenv("ALLOW_DEV_TOKENS", "0") != "1":
+        raise HTTPException(404, "not found")
+    uid = "rev-marie" if req.role == "reviewer" else "cust-alice"
+    return {"token": issue_token(uid, req.role), "user_id": uid, "role": req.role}
+
+
 @app.post("/chat")
 async def chat(req: ChatRequest, principal: Principal = Depends(require_authenticated)):
     if req.engine not in ENGINES:

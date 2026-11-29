@@ -65,7 +65,7 @@
   <text class="font-sans subtitle" x="50" y="69">Dual-Agent Platform · 100% Pure Google ADK 2.13 · Vertex AI Gemini 3.8 Flash · 5-Layer Defense-in-Depth</text>
 
   <rect x="1020" y="36" width="300" height="32" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
-  <text class="font-sans pill" x="1035" y="56" fill="#166534">● OFFLINE VERIFIED (137 TESTS · 7 ADK EVALS)</text>
+  <text class="font-sans pill" x="1035" y="56" fill="#166534">● OFFLINE VERIFIED (193 TESTS · 7 ADK EVALS)</text>
 
   <!-- ==================== 1. CLIENT & PRESENTATION LAYER ==================== -->
   <rect x="30" y="98" width="220" height="745" rx="12" fill="url(#cardGrad)" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
@@ -123,7 +123,7 @@
     <text class="font-sans box-desc" x="12" y="114">• Gemini 3.8 Flash LLM judge</text>
 
     <text class="font-sans" x="12" y="132" font-size="10.5" font-weight="700" fill="#475569">3. Pytest Regression</text>
-    <text class="font-sans box-desc" x="12" y="145">• 131 tests passed in ~5s</text>
+    <text class="font-sans box-desc" x="12" y="145">• 193 tests passed offline</text>
   </g>
 
   <!-- 1-Click Demo Launcher -->
