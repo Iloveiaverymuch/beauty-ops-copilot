@@ -87,14 +87,21 @@ class AdkEngine:
         self.run_config = RunConfig(streaming_mode=StreamingMode.SSE)
 
     async def _ensure_session(self, thread_id: str, user_id: str) -> None:
+        from backend.auth import users_store
+
         s = self.runner.session_service
         existing = await s.get_session(app_name=self.app_name, user_id=user_id, session_id=thread_id)
         if existing is None:
+            initial_state: dict[str, str] = {"user:id": user_id}
+            profile = users_store.get_by_id(user_id)
+            if profile is not None:
+                initial_state["user:store"] = profile.store
+                initial_state["user:contact"] = profile.email
             await s.create_session(
                 app_name=self.app_name,
                 user_id=user_id,
                 session_id=thread_id,
-                state={"user:id": user_id},
+                state=initial_state,
             )
 
     async def _handle_events(self, event_stream) -> AsyncIterator[dict]:

@@ -9,6 +9,9 @@ TOOL_LABELS = {  # progress line shown while a tool runs ("Recherche dans le cat
     "search_products": "Recherche dans le catalogue", "compare_products": "Comparaison des produits",
     "estimate_quantity": "Calcul des quantités", "search_knowledge": "Recherche dans nos guides",
     "check_availability": "Vérification du stock en magasin", "delivery_options": "Calcul des options de livraison",
+    "get_product_fulfillment": "Vérification BFF (produit + stock + livraison)",
+    "list_appointment_slots": "Consultation des créneaux conseiller en magasin",
+    "book_advisor_appointment": "Réservation de rendez-vous en magasin",
     "request_human_advisor": "Transfert vers un conseiller",
     "open_return_claim": "Ouverture du dossier de retour", "get_claim_status": "Recherche du dossier",
     # Internal Operations Copilot tools (Google Workspace)
@@ -39,6 +42,10 @@ def ui_event_for_tool_result(name: str, resp: dict) -> dict | None:
         return None  # RAG grounding is conveyed through model prose; omitted from UI widgets
     if name in ("open_return_claim", "get_claim_status") and resp.get("claim_id"):
         return {"event": "claim", "data": resp}
+    if name == "list_appointment_slots" and status == "ok":
+        return {"event": "appointment_slots", "data": resp}
+    if name == "book_advisor_appointment" and status == "confirmed":
+        return {"event": "appointment_confirmed", "data": resp}
     if name == "request_human_advisor" and status == "ok":
         return {"event": "handoff", "data": {"ticket_id": resp["ticket_id"], "message": resp["message"]}}
     if name == "create_draft" and status == "ok":

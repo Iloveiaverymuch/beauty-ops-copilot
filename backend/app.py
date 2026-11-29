@@ -40,8 +40,20 @@ from fastapi.staticfiles import StaticFiles
 from opentelemetry import trace
 from pydantic import BaseModel, Field
 
-from backend.auth import Principal, require_authenticated, require_reviewer, session_owners
-from backend.llmops import compute_turn_cost_eur
+from backend.auth import (
+    Principal,
+    issue_token,
+    require_authenticated,
+    require_reviewer,
+    session_owners,
+    users_store,
+)
+from backend.llmops import (
+    anonymize_text,
+    compute_turn_cost_eur,
+    evaluate_alerts,
+    summarize_kpis,
+)
 from backend.telemetry import setup_tracing
 
 setup_tracing()   # BEFORE the agent is imported (engines import it lazily)
@@ -70,6 +82,7 @@ def _init_engines() -> dict[str, AdkEngine]:
 
 
 ENGINES = _init_engines()
+users_store.seed_demo_reviewer_if_enabled()
 _locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)   # one turn at a time per conversation
 _turns: dict[str, int] = defaultdict(int)                       # turn counter per conversation (chips, KPIs)
 
@@ -124,16 +137,131 @@ class DevTokenRequest(BaseModel):
     role: Literal["customer", "reviewer"] = "customer"
 
 
+class RegisterRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=120)
+    password: str = Field(min_length=8, max_length=128)
+    display_name: str = Field(min_length=1, max_length=60)
+    store: str = Field(default="lille-centre", min_length=2, max_length=40)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=120)
+    password: str = Field(min_length=1, max_length=128)
+
+
+@app.post("/auth/register")
+def auth_register(req: RegisterRequest):
+    """Real user registration (scrypt password hash). Public registration ALWAYS assigns role='customer'."""
+    profile = users_store.create_user(
+        email=req.email,
+        password=req.password,
+        display_name=req.display_name,
+        store=req.store,
+        role="customer",
+    )
+    token = issue_token(profile.user_id, profile.role)
+    return {"token": token, "user": profile.to_public_dict()}
+
+
+@app.post("/auth/login")
+def auth_login(req: LoginRequest):
+    """Authenticate an existing customer or reviewer and mint a signed bearer token."""
+    users_store.seed_demo_reviewer_if_enabled()
+    profile = users_store.authenticate(req.email, req.password)
+    token = issue_token(profile.user_id, profile.role)
+    return {"token": token, "user": profile.to_public_dict()}
+
+
+@app.get("/auth/me")
+def auth_me(principal: Principal = Depends(require_authenticated)):
+    """Return the authenticated caller's profile and owned session threads."""
+    profile = users_store.get_by_id(principal.user_id)
+    user_dict = (
+        profile.to_public_dict()
+        if profile is not None
+        else {"user_id": principal.user_id, "email": "", "display_name": principal.user_id,
+              "role": principal.role, "store": "lille-centre"}
+    )
+    return {
+        "user": user_dict,
+        "threads": session_owners.list_threads_for_user(principal.user_id),
+        "session_mode": os.getenv("SESSIONS", "sqlite"),
+    }
+
+
 @app.post("/auth/dev-token")
 def issue_dev_token(req: DevTokenRequest):
     """Local demo UI helper ONLY. Strictly disabled (404) unless ALLOW_DEV_TOKENS=1."""
     from fastapi import HTTPException
-    from backend.auth import issue_token
 
     if os.getenv("ALLOW_DEV_TOKENS", "0") != "1":
         raise HTTPException(404, "not found")
     uid = "rev-marie" if req.role == "reviewer" else "cust-alice"
     return {"token": issue_token(uid, req.role), "user_id": uid, "role": req.role}
+
+
+@app.get("/ops/summary")
+def ops_summary(principal: Principal = Depends(require_reviewer)):
+    """Dev & LLMOps live summary (reviewer role required: 401 unauthenticated, 403 customer)."""
+    from advisor.a2a import get_advisor_agent_card
+    from advisor.tools import _retail_breaker
+
+    records: list[dict] = []
+    kpi_file = DATA_DIR / "kpi.jsonl"
+    if kpi_file.exists():
+        for line in kpi_file.read_text(encoding="utf-8").splitlines()[-500:]:
+            try:
+                records.append(json.loads(line))
+            except ValueError:
+                continue
+
+    summary = summarize_kpis(records)
+    alerts = evaluate_alerts(summary)
+    thumbs_down_feedback = [
+        {
+            "turn_id": r.get("turn_id", ""),
+            "comment": anonymize_text(str(r.get("comment") or "")),
+            "ts": r.get("ts"),
+        }
+        for r in records
+        if r.get("kind") == "feedback" and r.get("rating") == "down"
+    ][-10:]
+
+    last_eval = None
+    eval_dir = _ROOT / "evals" / "adk" / "results"
+    if eval_dir.exists():
+        files = sorted(eval_dir.glob("adk_eval_offline_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if files:
+            try:
+                payload = json.loads(files[0].read_text(encoding="utf-8"))
+                cases = payload.get("results") or payload.get("cases") or []
+                passed = sum(1 for c in cases if c.get("passed"))
+                last_eval = {
+                    "file": files[0].name,
+                    "passed": passed,
+                    "total": len(cases),
+                }
+            except Exception:
+                last_eval = None
+
+    card = get_advisor_agent_card()
+    return {
+        "viewer": principal.user_id,
+        "session_mode": os.getenv("SESSIONS", "sqlite"),
+        "kpis": summary,
+        "alerts": alerts,
+        "circuit_breaker": {
+            "state": _retail_breaker.state,
+            "failure_count": _retail_breaker.failure_count,
+            "threshold": _retail_breaker.failure_threshold,
+        },
+        "last_eval": last_eval,
+        "a2a": {
+            "agent_id": card.agent_id,
+            "capabilities": [c.name for c in card.capabilities],
+        },
+        "anonymized_thumbs_down": thumbs_down_feedback,
+    }
 
 
 @app.post("/chat")
