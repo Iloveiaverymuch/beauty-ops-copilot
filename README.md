@@ -63,6 +63,7 @@ The platform implements a pure **Google ADK 2.13** architecture on **Google Clou
 * [**ADR-006: Runtime Platform — Cloud Run vs. Vertex AI Agent Engine**](docs/ADR-006-cloud-run-vs-agent-engine.md) — Control, cost, sessions, scaling, observability, and [Deploy Runbook](docs/DEPLOY_RUNBOOK.md).
 * [**LLMOps Dashboard & Alerting**](docs/LLMOPS_DASHBOARD.md) — BigQuery KPI DDL, Looker Studio SQL, honest cost (`unknown` ≠ 0), and anonymized feedback loop.
 * [**Polyglot ADK Guide (Python / TS / Java / Go)**](docs/ADK_MULTI_LANGUAGE.md) — A2A interoperability and multi-language team patterns.
+* [**ADK Referent Onboarding Kit**](docs/ADK_PLAYBOOK.md) — [Engineering Playbook](docs/ADK_PLAYBOOK.md), [1-Hour Workshop](docs/WORKSHOP_1H.md), and [Starter Agent Template](templates/starter-agent/README.md).
 * [**ADK Evaluation Suite**](evals/adk/README.md) & [**Vertex AI Evaluation**](evals/vertex/README.md) — Automated quality gates.
 
 ---
@@ -88,7 +89,7 @@ The platform implements a pure **Google ADK 2.13** architecture on **Google Clou
 | **Sequential Quote Pipeline** | `advisor/structured_quote.py` | Expert ADK `SequentialAgent`: decoupled collector with tools and strict Pydantic `output_schema` formatter |
 | **Enterprise Connectors** | `advisor/enterprise_connectors.py` | Production mapping: `VertexAiSearchTool`, `ToolboxToolset` (MCP DB), `LongRunningFunctionTool` |
 | **Agent2Agent Protocol** | `advisor/a2a.py` | Google A2A protocol `AgentCard` for multi-system interoperability and capability discovery |
-| **Unit Tests** | `tests/` | 188 comprehensive tests validating tools, governance, MCP contracts, PDF generation, docs consistency, sessions/auth, appointments, OpenAPI/BFF/resilience, BigQuery/memory, Kafka events, infra invariants, LLMOps/eval gate, A2A protocol, and ADK patterns |
+| **Unit Tests** | `tests/` | 191 comprehensive tests validating tools, governance, MCP contracts, PDF generation, docs consistency, sessions/auth, appointments, OpenAPI/BFF/resilience, BigQuery/memory, Kafka events, infra invariants, LLMOps/eval gate, A2A protocol, referent kit, and ADK patterns |
 
 ---
 
@@ -109,7 +110,7 @@ uv run scripts/verify.py
 ```
 
 This runs:
-- **188 Unit & Integration Tests** (`tests/`) validating tools, governance, MCP contracts, PDF generation, docs consistency, sessions/auth, appointments, OpenAPI/BFF/resilience, BigQuery/memory, Kafka events, infra invariants, LLMOps/eval gate, A2A protocol, and ADK callbacks.
+- **191 Unit & Integration Tests** (`tests/`) validating tools, governance, MCP contracts, PDF generation, docs consistency, sessions/auth, appointments, OpenAPI/BFF/resilience, BigQuery/memory, Kafka events, infra invariants, LLMOps/eval gate, A2A protocol, referent kit, and ADK callbacks.
 - **7 ADK Golden Benchmark Evals** (`evals/adk/`) checking deterministic behavior, tool execution, and guardrails.
 - **Docs Consistency Gate** (`scripts/check_docs.py`) verifying test counts, relative links, and forbidden terms.
 
@@ -175,7 +176,7 @@ The platform enforces a two-tier evaluation architecture: fast offline regressio
 # Run canonical offline verification suite (<10s, 0 network, 0 costs)
 uv run scripts/verify.py
 
-# Run unit test suite (188 tests)
+# Run unit test suite (191 tests)
 uv run pytest -q
 
 # Run offline ADK evaluation benchmark (7/7 passing in <1s)
@@ -213,5 +214,5 @@ Every measured number below links directly to its recorded run and sample size i
 | **Claims Guardrail** | ADK `before_tool_callback` | Out-of-policy claims quarantined to `pending_review`; unauthorized refunds blocked (`tests/test_claims.py`) |
 | **Exfiltration Defense** | Corporate Domain Allowlist | `4/4` attempted exfiltration drafts blocked by code under `naive + enforce` (`n = 3` runs × 4 attacks) — [evals/FINDINGS.md](evals/FINDINGS.md#L275-L299) |
 | **Human-in-the-Loop** | Native `require_confirmation` | Arbitrations and drafts gated behind explicit confirmation modal (`tests/test_backend.py`) |
-| **CI/CD Quality Gate** | GitHub Actions Pipeline | 188 unit tests + 7 deterministic ADK benchmarks + docs consistency gate (`scripts/verify.py`) |
+| **CI/CD Quality Gate** | GitHub Actions Pipeline | 191 unit tests + 7 deterministic ADK benchmarks + docs consistency gate (`scripts/verify.py`) |
 | **Cloud Evaluation** | Vertex AI Gen AI Eval | `7/7` live cases passed, `5.0/5.0` Vertex LLM judge across 4 rubrics (`n = 7` cases) — [evals/FINDINGS.md](evals/FINDINGS.md#L4-L25) |
