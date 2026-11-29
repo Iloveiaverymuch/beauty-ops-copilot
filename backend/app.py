@@ -415,3 +415,34 @@ async def devis_pdf_get(
         media_type="application/pdf",
         filename=f"Devis_Provisoire_{days}j.pdf",
     )
+
+
+# ------------------------------------------------------------------------------------------------- A2A (W8)
+class A2ATaskParams(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    capability: str = Field(min_length=1, max_length=80)
+    arguments: dict = Field(default_factory=dict)
+
+
+class A2ARpcRequest(BaseModel):
+    jsonrpc: Literal["2.0"] = "2.0"
+    id: str = Field(min_length=1, max_length=64)
+    method: Literal["tasks/send"] = "tasks/send"
+    params: A2ATaskParams
+
+
+@app.get("/.well-known/agent.json")
+def a2a_agent_card():
+    """Standard A2A discovery endpoint returning Léa's AgentCard."""
+    from advisor.a2a import to_a2a_dict
+    return to_a2a_dict()
+
+
+@app.post("/a2a/tasks/send")
+def a2a_tasks_send(req: A2ARpcRequest, principal: Principal = Depends(require_authenticated)):
+    """Authenticated A2A JSON-RPC 2.0 task execution endpoint."""
+    from advisor.a2a import dispatch_a2a_task
+    task = dispatch_a2a_task(req.params.id, req.params.capability, req.params.arguments)
+    kpi({"kind": "a2a_task", "task_id": req.params.id, "capability": req.params.capability,
+         "caller": principal.user_id, "state": task["status"]["state"]})
+    return {"jsonrpc": "2.0", "id": req.id, "result": task}

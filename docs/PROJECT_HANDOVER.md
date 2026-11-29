@@ -1,12 +1,12 @@
 # Project handover
 
-Verified on 2026-11-29 (W7 completed on top of PR #12). SDD and operational-readiness foundation active:
+Verified on 2026-11-29 (W8 completed on top of PR #13). SDD and operational-readiness foundation active:
 - **Canonical Developer Instructions**: [AGENTS.md](../AGENTS.md) at repository root.
-- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-016 (W7 LLMOps KPIs, Honest Cost & Eval Gate)](specs/SPEC-016-llmops-kpis-cost-alerts-and-eval-gate.md).
-- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **184 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
+- **Specification-Driven Development (SDD)**: Spec template at [docs/specs/TEMPLATE.md](specs/TEMPLATE.md); completed specs `SPEC-001` through [SPEC-017 (W8 A2A Interoperability & Multi-Language Note)](specs/SPEC-017-a2a-interoperability-and-multilang-note.md).
+- **Automated Verification**: Fast offline entry point at `scripts/verify.py` executing **188 pytest tests, 7/7 ADK offline evals, and `scripts/check_docs.py`** (zero network, zero cloud costs).
 - **Antigravity Skills**: 5 focused skills in `.agents/skills/` (`implement-spec`, `debug-failure`, `verify-change`, `review-adk-tool`, `handover`).
 - **Reliability Backlog**: Prioritized production-hardening roadmap across 11 operational dimensions in [docs/RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md).
-- **Latest Milestone (W7 — SPEC-016)**: Implemented honest cost accounting (`"unknown"` when unconfigured in `backend/llmops.py` & `backend/app.py`), BigQuery KPI table DDL + Looker Studio queries ([LLMOPS_DASHBOARD.md](LLMOPS_DASHBOARD.md)), SLO alert evaluator, PII-redacted thumbs-down export for golden eval cases, and non-zero exit code on eval failure.
+- **Latest Milestone (W8 — SPEC-017)**: Wired real A2A discovery (`GET /.well-known/agent.json`), authenticated JSON-RPC `POST /a2a/tasks/send`, and `call_lea_over_a2a` client (`advisor/a2a.py`, `backend/app.py`), plus [ADK_MULTI_LANGUAGE.md](ADK_MULTI_LANGUAGE.md).
 
 Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The engineering backlog below and in [RELIABILITY_BACKLOG.md](RELIABILITY_BACKLOG.md) feeds W1–W10.
 
@@ -20,7 +20,7 @@ Planning authority is **[LAB_PLAN.md](LAB_PLAN.md)** (Workstreams W0–W10). The
   - **Dual Web UI (`backend/static/index.html`)**: Sleek dual-tab interface toggling between Léa (B2C) and Copilot (B2B) with live SSE streaming, Human-In-The-Loop interactive approval cards, and governance block alerts.
   - **Defense-in-Depth Guardrails**: Google Cloud Model Armor prompt sanitization (`guardrails/model_armor.py`), zero-token short-circuiting in `before_model_callback`, ADK scoped state anti-IDOR (`user:id`, `temp:last_claim_id`), and ADK platform governance plugin.
   - **Advanced ADK 2.13 Patterns**: Decoupled `SequentialAgent` quote pipeline with strict Pydantic `output_schema` (`advisor/structured_quote.py`), native `ContextCacheConfig`, Google Agent2Agent (A2A) `AgentCard` (`advisor/a2a.py`), and enterprise connector mappings (`advisor/enterprise_connectors.py`).
-  - **Test Suite**: **184 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
+  - **Test Suite**: **188 tests passing**, 7/7 ADK offline evals passing in <1s, `scripts/check_docs.py` green, 5.0/5.0 Vertex AI judge (`n = 7` cases).
   - **Architecture Dossier & Demo**: 15-minute live demo script (`docs/DEMO_15MIN.md`), 5-page PDF architecture dossier (`docs/beauty_ops_copilot_architecture_dossier.pdf`), and live Google Workspace OAuth roadmap (`docs/GOOGLE_WORKSPACE_LIVE_OAUTH.md`).
 - **Partial/demo:** Google Workspace and retail data are fixtures; human handoff creates a ticket-shaped response only
   (`advisor/tools.py:313`), with no queue, persistence or actual human notification. Claims photo input is a boolean,
