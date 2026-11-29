@@ -164,6 +164,51 @@
   #send { font: inherit; padding: 0 18px; border: none; border-radius: 8px; background: var(--brand); color: #fff; cursor: pointer; font-weight: 600; font-size: 13.5px; }
   #send:disabled { opacity: .5; cursor: not-allowed; }
 
+  /* Auth bar, Modal & Dev/LLMOps Console */
+  .auth-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 6px 10px; background: #f8fafc; border: 1px solid var(--line); border-radius: 6px; font-size: 12px;
+  }
+  .auth-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .role-tag { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; text-transform: uppercase; }
+  .role-tag.customer { background: #dcfce7; color: #166534; }
+  .role-tag.reviewer { background: #dbeafe; color: #1e40af; }
+  .role-tag.anon { background: #fee2e2; color: #991b1b; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none;
+    place-items: center; z-index: 50; padding: 16px;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal {
+    width: 100%; max-width: 420px; background: #fff; border-radius: 12px; padding: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2); border: 1px solid var(--line);
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .modal-close {
+    border: 1px solid var(--line); background: #f8fafc; color: var(--muted); border-radius: 6px;
+    width: 28px; height: 28px; font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+  }
+  .modal-close:hover { background: #e2e8f0; color: var(--ink); }
+  .modal h2 { margin: 0; font-size: 17px; }
+  .modal .sub { font-size: 12.5px; color: var(--muted); margin: 0 0 14px; }
+  .modal-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .modal-tabs button { flex: 1; padding: 7px; border-radius: 6px; border: 1px solid var(--line); background: #f8fafc; font-weight: 600; cursor: pointer; }
+  .modal-tabs button.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; color: var(--ink); }
+  .field input, .field select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 13.5px; }
+  .auth-err { color: var(--danger); background: var(--danger-bg); border: 1px solid var(--danger-line); padding: 7px 10px; border-radius: 6px; font-size: 12.5px; margin-bottom: 10px; display: none; }
+  .btn-primary { width: 100%; padding: 9px; border: none; border-radius: 7px; background: var(--brand); color: #fff; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+  .modal-foot { margin-top: 12px; font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+  .link-btn { border: none; background: none; color: var(--info); cursor: pointer; padding: 0; font-size: 12px; text-decoration: underline; text-align: left; }
+
+  #opsPanel { flex: 1; overflow-y: auto; padding: 18px; display: none; flex-direction: column; gap: 14px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .kpi-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; }
+  .kpi-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi-card .val { font-size: 19px; font-weight: 700; margin-top: 2px; color: var(--ink); }
+  .ops-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
   @media (max-width: 600px) {
     .header-top { flex-direction: column; align-items: flex-start; }
     .tabs { width: 100%; }
@@ -192,9 +237,23 @@
         <span>🌸</span> Conseillère Léa (Client)
       </button>
       <button class="tab-btn" id="tabCopilot" data-mode="copilot">
-        <span>💼</span> Copilot Opérations (Workspace & Claims)
+        <span>💼</span> Copilot Opérations
         <span class="tab-badge" id="tabCopilotBadge" style="display:none;">0</span>
       </button>
+      <button class="tab-btn" id="tabOps" data-mode="ops">
+        <span>🛠️</span> Dev & LLMOps
+      </button>
+    </div>
+    <div class="auth-bar" id="authBar">
+      <div class="auth-info">
+        <span class="role-tag anon" id="authRoleTag">Anonyme</span>
+        <span id="authUserLabel">Non connecté (requêtes → 401)</span>
+        <span class="pill-badge" id="sessionPill" style="display:none;">Session: -</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-reset" id="btnOpenAuth">Connexion / Inscription</button>
+        <button class="btn-reset" id="btnLogout" style="display:none;">Déconnexion</button>
+      </div>
     </div>
     <div class="ops-strip" id="opsStrip">
       <span id="opsStripText">📋 Vous avez <b>1</b> demande en cours</span>
@@ -203,11 +262,56 @@
   </header>
 
   <div id="log"></div>
+  <div id="opsPanel"></div>
 
   <form id="f">
-    <input id="q" autocomplete="off" placeholder="Demander un conseil, un devis..." maxlength="2000">
+    <input id="q" autocomplete="off" placeholder="Demander un conseil, un devis, un RDV..." maxlength="2000">
     <button id="send">Envoyer</button>
   </form>
+</div>
+
+<div class="modal-backdrop" id="authModal" onclick="if(event.target===this) closeAuthModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-head">
+      <h2 id="authModalTitle">Connexion</h2>
+      <button type="button" class="modal-close" aria-label="Fermer" title="Fermer (Échap)" onclick="closeAuthModal()">✕</button>
+    </div>
+    <p class="sub">Authentification réelle (scrypt + jeton signé HMAC-SHA256)</p>
+    <div class="modal-tabs">
+      <button type="button" id="modeLoginBtn" class="active" onclick="setAuthMode('login')">Connexion</button>
+      <button type="button" id="modeRegisterBtn" onclick="setAuthMode('register')">Créer un compte</button>
+    </div>
+    <div class="auth-err" id="authErr"></div>
+    <div class="field">
+      <label for="authEmail">Email</label>
+      <input id="authEmail" type="email" placeholder="alice@example.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="authPassword">Mot de passe (8+ caractères)</label>
+      <input id="authPassword" type="password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div id="registerFields" style="display:none;">
+      <div class="field">
+        <label for="authName">Nom affiché</label>
+        <input id="authName" type="text" placeholder="Alice Martin">
+      </div>
+      <div class="field">
+        <label for="authStore">Magasin préféré (pour les RDV en magasin)</label>
+        <select id="authStore">
+          <option value="lille-centre">Lille Centre</option>
+          <option value="paris-rivoli">Paris Rivoli</option>
+          <option value="lyon-part-dieu">Lyon Part-Dieu</option>
+          <option value="nanterre">Nanterre</option>
+          <option value="marseille-prado">Marseille Prado</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">Se connecter</button>
+    <div class="modal-foot">
+      <div>Compte Reviewer démo (si <code>SEED_DEMO_REVIEWER=1</code>) : <code>ops@retail-group.com</code> / <code>OpsReview2026!</code></div>
+      <button type="button" class="link-btn" onclick="closeAuthModal()">Fermer sans compte (pour tester HTTP 401)</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -325,6 +429,17 @@ const render = {
   },
   claim_reviewed: d => `<div class="box ${d.status === "approved" ? "info" : "warn"}"><h4>Arbitrage ${esc(d.claim_id)} : ${d.status === "approved" ? "Validé" : "Rejeté"}</h4>Décision : <b>${esc(d.decision)}</b>${d.refund_id ? ` · Remboursement ${esc(d.refund_id)}` : ""}${d.reason ? `<br>Motif : ${esc(d.reason)}` : ""}</div>`,
   draft_created: d => `<div class="box info"><h4>✉️ Brouillon Gmail créé</h4>Destinataire : <b>${esc(d.to || d.recipient)}</b><br>Objet : <i>${esc(d.subject)}</i></div>`,
+  appointment_slots: d => {
+    const slots = d.slots || [];
+    if (!slots.length) return `<div class="box warn"><h4>📅 Créneaux (${esc(d.store)})</h4>Aucun créneau disponible le ${esc(d.date)}.</div>`;
+    return `<div class="box"><h4>📅 Créneaux disponibles — ${esc(slots[0].store_name || d.store)} (${esc(d.date)})</h4>
+      <div class="chips">${slots.map(s => `<button class="chip" onclick="ask('Réserve le créneau ${esc(s.slot_id)} pour un diagnostic routine')">🕒 ${esc(s.slot_id.split("T")[1] || s.slot_id)} (${s.duration_min} min)</button>`).join("")}</div></div>`;
+  },
+  appointment_confirmed: d => `<div class="box info">
+    <h4>✅ Rendez-vous confirmé — ${esc(d.appointment_id)}</h4>
+    Magasin : <b>${esc(d.store_name || d.store)}</b> · Créneau : <b>${esc(d.slot_id)}</b><br>
+    Sujet : ${esc(d.topic || "Consultation beauté")}${d.duplicate ? " · <span class='badge'>Idempotent (déjà confirmé)</span>" : ""}
+  </div>`,
 };
 
 async function downloadDevisPdf(data, btn) {
@@ -360,6 +475,8 @@ function renderConfirmationCard(data) {
   let summary = `L'agent souhaite exécuter l'action critique <b>${esc(tool)}</b>.`;
   if (tool === "review_claim") {
     summary = `Arbitrage de la réclamation <b>${esc(args.claim_id)}</b> : décision <b>${esc(args.decision === "approve" ? "Valider le remboursement" : "Rejeter")}</b>.`;
+  } else if (tool === "book_advisor_appointment") {
+    summary = `Réservation d'un rendez-vous conseiller en magasin sur le créneau <b>${esc(args.slot_id)}</b> (${esc(args.topic || "consultation beauté")}).`;
   }
   const id = `conf_${data.call_id}`;
   return `<div class="confirmation-box" id="${id}">
@@ -378,20 +495,120 @@ function renderConfirmationCard(data) {
   </div>`;
 }
 
-const _devTokens = {};
-async function authHeaders(role) {
-  const r = role || (currentEngine === "copilot" ? "reviewer" : "customer");
-  if (!_devTokens[r]) {
-    try {
-      const res = await fetch("/auth/dev-token", {
-        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({role: r})
-      });
-      if (res.ok) { _devTokens[r] = (await res.json()).token; }
-    } catch (e) {}
-  }
+let authState = { token: localStorage.getItem("beauty_ops_token") || "", user: null, sessionMode: "sqlite" };
+let authMode = "login";
+const opsPanel = document.getElementById("opsPanel");
+const chatForm = document.getElementById("f");
+
+function authHeaders() {
   const h = {"Content-Type": "application/json"};
-  if (_devTokens[r]) h["Authorization"] = "Bearer " + _devTokens[r];
+  if (authState.token) h["Authorization"] = "Bearer " + authState.token;
   return h;
+}
+
+function updateAuthBar() {
+  const tag = document.getElementById("authRoleTag");
+  const label = document.getElementById("authUserLabel");
+  const logoutBtn = document.getElementById("btnLogout");
+  const sessPill = document.getElementById("sessionPill");
+  if (authState.user) {
+    tag.className = "role-tag " + authState.user.role;
+    tag.textContent = authState.user.role;
+    label.textContent = `${authState.user.display_name} (${authState.user.email}) · ${authState.user.store}`;
+    logoutBtn.style.display = "";
+  } else {
+    tag.className = "role-tag anon";
+    tag.textContent = "Anonyme";
+    label.textContent = "Non connecté (requêtes → HTTP 401)";
+    logoutBtn.style.display = "none";
+  }
+  const tid = sessions[currentEngine] && sessions[currentEngine].threadId;
+  if (tid) {
+    sessPill.style.display = "";
+    sessPill.textContent = `Session: ${tid.slice(0, 8)}… (${authState.sessionMode})`;
+  } else {
+    sessPill.style.display = "none";
+  }
+}
+
+function openAuthModal(mode) {
+  setAuthMode(mode || "login");
+  document.getElementById("authErr").style.display = "none";
+  document.getElementById("authModal").classList.add("open");
+}
+function closeAuthModal() { document.getElementById("authModal").classList.remove("open"); }
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById("authModalTitle").textContent = mode === "login" ? "Connexion" : "Créer un compte client";
+  document.getElementById("modeLoginBtn").classList.toggle("active", mode === "login");
+  document.getElementById("modeRegisterBtn").classList.toggle("active", mode === "register");
+  document.getElementById("registerFields").style.display = mode === "register" ? "" : "none";
+  document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Se connecter" : "Créer mon compte";
+  document.getElementById("authErr").style.display = "none";
+}
+
+async function submitAuth() {
+  const errEl = document.getElementById("authErr");
+  errEl.style.display = "none";
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const endpoint = authMode === "login" ? "/auth/login" : "/auth/register";
+  const payload = authMode === "login"
+    ? { email, password }
+    : { email, password, display_name: document.getElementById("authName").value.trim() || email.split("@")[0], store: document.getElementById("authStore").value };
+  try {
+    const res = await fetch(endpoint, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = `HTTP ${res.status} : ${data.detail || "Erreur d'authentification"}`;
+      errEl.style.display = "block";
+      return;
+    }
+    authState.token = data.token;
+    authState.user = data.user;
+    localStorage.setItem("beauty_ops_token", data.token);
+    closeAuthModal();
+    updateAuthBar();
+    checkPendingClaims();
+    if (currentEngine === "ops") loadOpsSummary();
+  } catch (e) {
+    errEl.textContent = "Erreur réseau lors de l'authentification.";
+    errEl.style.display = "block";
+  }
+}
+
+function logout() {
+  authState.token = "";
+  authState.user = null;
+  localStorage.removeItem("beauty_ops_token");
+  sessions.advisor = { threadId: null, html: "" };
+  sessions.copilot = { threadId: null, html: "" };
+  updateAuthBar();
+  if (currentEngine === "ops") loadOpsSummary();
+  else { log.innerHTML = ""; greet(currentEngine); }
+}
+
+async function restoreAuth() {
+  if (!authState.token) { updateAuthBar(); openAuthModal("login"); return; }
+  try {
+    const res = await fetch("/auth/me", { headers: authHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      authState.user = data.user;
+      authState.sessionMode = data.session_mode || "sqlite";
+    } else {
+      authState.token = "";
+      localStorage.removeItem("beauty_ops_token");
+      openAuthModal("login");
+    }
+  } catch (e) {}
+  updateAuthBar();
+}
+
+function renderHttpAuthError(status, detail, bubble, progress) {
+  progress.style.display = "none";
+  const title = status === 401 ? "🔒 HTTP 401 Unauthorized — Authentification requise" : "🛡️ HTTP 403 Forbidden — Accès refusé (RBAC / Anti-IDOR)";
+  bubble.innerHTML = `<div class="blocked-box"><div class="blocked-title">${title}</div><div class="blocked-detail">${esc(detail || "Accès refusé par le backend.")}</div><div style="margin-top:8px;"><button class="chip" onclick="openAuthModal('login')">Se connecter / Changer de compte</button></div></div>`;
 }
 
 async function confirmAction(callId, confirmed, containerId) {
@@ -406,7 +623,7 @@ async function confirmAction(callId, confirmed, containerId) {
   send.disabled = true;
 
   const resp = await fetch("/chat/confirm", {
-    method: "POST", headers: await authHeaders(),
+    method: "POST", headers: authHeaders(),
     body: JSON.stringify({
       thread_id: sessions[currentEngine].threadId,
       call_id: callId,
@@ -414,7 +631,13 @@ async function confirmAction(callId, confirmed, containerId) {
       engine: currentEngine,
     })
   });
-  await processStream(resp, bubble, progress, extras, bot);
+  if (!resp.ok) {
+    let detail = "";
+    try { detail = (await resp.json()).detail; } catch (e) {}
+    renderHttpAuthError(resp.status, detail, bubble, progress);
+  } else {
+    await processStream(resp, bubble, progress, extras, bot);
+  }
   send.disabled = false; q.focus();
 }
 
@@ -434,6 +657,7 @@ async function processStream(resp, bubble, progress, extras, bot) {
 
       if (ev === "meta") {
         sessions[currentEngine].threadId = data.thread_id;
+        updateAuthBar();
       } else if (ev === "progress") {
         progress.style.display = ""; progress.textContent = data.label;
       } else if (ev === "text") {
@@ -482,20 +706,96 @@ async function ask(text) {
   send.disabled = true;
 
   const resp = await fetch("/chat", {
-    method: "POST", headers: await authHeaders(),
+    method: "POST", headers: authHeaders(),
     body: JSON.stringify({
       message: text,
       thread_id: sessions[currentEngine].threadId,
       engine: currentEngine,
     })
   });
-  await processStream(resp, bubble, progress, extras, bot);
+  if (!resp.ok) {
+    let detail = "";
+    try { detail = (await resp.json()).detail; } catch (e) {}
+    renderHttpAuthError(resp.status, detail, bubble, progress);
+  } else {
+    await processStream(resp, bubble, progress, extras, bot);
+  }
   send.disabled = false; q.focus();
 }
 
+async function loadOpsSummary() {
+  opsPanel.innerHTML = `<div class="box">⏳ Chargement des métriques LLMOps...</div>`;
+  try {
+    const res = await fetch("/ops/summary", { headers: authHeaders() });
+    if (!res.ok) {
+      let detail = "";
+      try { detail = (await res.json()).detail; } catch (e) {}
+      opsPanel.innerHTML = `<div class="blocked-box">
+        <div class="blocked-title">${res.status === 401 ? "🔒 HTTP 401 Unauthorized" : "🛡️ HTTP 403 Forbidden — Rôle Reviewer requis"}</div>
+        <div class="blocked-detail">${esc(detail || "Accès réservé aux opérateurs / reviewers.")}<br>Connectez-vous avec un compte <b>reviewer</b> (ex: <code>ops@retail-group.com</code> / <code>OpsReview2026!</code>).</div>
+        <div style="margin-top:10px;"><button class="chip" onclick="openAuthModal('login')">Se connecter en Reviewer</button></div>
+      </div>`;
+      return;
+    }
+    const d = await res.json();
+    const k = d.kpis || {};
+    const alertsHtml = (d.alerts || []).length
+      ? d.alerts.map(a => `<div class="blocked-box"><div class="blocked-title">🚨 Alerte SLO (${esc(a.severity)}) : ${esc(a.metric)}</div><div class="blocked-detail">Observé : <b>${esc(a.value)}</b> · Seuil : ${esc(a.threshold)}</div></div>`).join("")
+      : `<div class="box info">✅ Aucune alerte SLO active (taux d'erreur ≤ 5 %, p95 ≤ 10 s).</div>`;
+    const evalHtml = d.last_eval
+      ? `<b>${d.last_eval.passed}/${d.last_eval.total}</b> passed (<code>${esc(d.last_eval.file)}</code>)`
+      : `Aucun rapport local trouvé (lancer <code>uv run scripts/verify.py</code>)`;
+    const tdHtml = (d.anonymized_thumbs_down || []).length
+      ? d.anonymized_thumbs_down.map(f => `<li><code>${esc(f.turn_id)}</code> : ${esc(f.comment || "(sans commentaire)")}</li>`).join("")
+      : `<li>Aucun retour 👎 enregistré pour l'instant.</li>`;
+
+    opsPanel.innerHTML = `
+      <div class="ops-actions">
+        <button class="chip" onclick="loadOpsSummary()">🔄 Rafraîchir</button>
+        <button class="chip" onclick="testA2AFromOps()">🤖 Tester A2A (Copilot → Léa Devis)</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="label">Tours totaux</div><div class="val">${k.total_turns ?? 0}</div></div>
+        <div class="kpi-card"><div class="label">Latence p50 / p95</div><div class="val">${Math.round(k.p50_ms || 0)} / ${Math.round(k.p95_ms || 0)} ms</div></div>
+        <div class="kpi-card"><div class="label">Taux d'erreur</div><div class="val">${((k.error_rate || 0) * 100).toFixed(1)}%</div></div>
+        <div class="kpi-card"><div class="label">Coût / conv.</div><div class="val">${esc(k.avg_cost_per_conversation)}</div></div>
+        <div class="kpi-card"><div class="label">Feedback 👍 / 👎</div><div class="val">${k.thumbs_up || 0} / ${k.thumbs_down || 0}</div></div>
+        <div class="kpi-card"><div class="label">Circuit Breaker</div><div class="val">${esc(d.circuit_breaker.state.toUpperCase())}</div></div>
+      </div>
+      ${alertsHtml}
+      <div class="box">
+        <h4>Infrastructure, Évals & Interopérabilité A2A</h4>
+        • Sessions : <b>${esc(d.session_mode)}</b> (Cloud SQL <code>DatabaseSessionService</code> ready)<br>
+        • Dernière éval offline ADK : ${evalHtml}<br>
+        • A2A AgentCard : <code>${esc(d.a2a.agent_id)}</code> · Capacités : <code>${esc((d.a2a.capabilities || []).join(", "))}</code>
+      </div>
+      <div class="box" id="a2aResultBox" style="display:none;"></div>
+      <div class="box">
+        <h4>Export Thumbs-Down Anonymisé (PII redactée → Candidats Golden Cases)</h4>
+        <ul style="margin:4px 0 0 18px; padding:0;">${tdHtml}</ul>
+      </div>`;
+  } catch (e) {
+    opsPanel.innerHTML = `<div class="box danger">Impossible de charger /ops/summary.</div>`;
+  }
+}
+
+async function testA2AFromOps() {
+  const box = document.getElementById("a2aResultBox");
+  box.style.display = "block";
+  box.innerHTML = "⏳ Appel A2A <code>POST /a2a/tasks/send</code>...";
+  const res = await fetch("/a2a/tasks/send", {
+    method: "POST", headers: authHeaders(),
+    body: JSON.stringify({
+      jsonrpc: "2.0", id: "ui-a2a-1", method: "tasks/send",
+      params: { id: "ui-a2a-1", capability: "deterministic_quote_generation", arguments: { sku: "LUM-SER-001", days: 60 } }
+    })
+  });
+  const data = await res.json();
+  box.innerHTML = `<h4>🤖 Réponse A2A JSON-RPC 2.0 (HTTP ${res.status})</h4><pre style="margin:4px 0 0; font-size:11.5px; overflow:auto;">${esc(JSON.stringify(data, null, 2))}</pre>`;
+}
+
 function switchEngine(mode) {
-  // 1. Save current active conversation HTML
-  if (currentEngine && log.innerHTML.trim()) {
+  if (currentEngine && currentEngine !== "ops" && log.innerHTML.trim()) {
     sessions[currentEngine].html = log.innerHTML;
   }
 
@@ -505,11 +805,28 @@ function switchEngine(mode) {
     b.classList.toggle("active", b.dataset.mode === mode);
   });
 
+  if (mode === "ops") {
+    avatarIcon.textContent = "🛠️";
+    appTitle.textContent = "Dev & LLMOps Console";
+    appSubtitle.textContent = "KPIs temps réel, Alertes SLO, Circuit Breaker, Évals & A2A";
+    log.style.display = "none";
+    chatForm.style.display = "none";
+    opsPanel.style.display = "flex";
+    opsStrip.classList.remove("visible");
+    updateAuthBar();
+    loadOpsSummary();
+    return;
+  }
+
+  log.style.display = "flex";
+  chatForm.style.display = "flex";
+  opsPanel.style.display = "none";
+
   if (mode === "advisor") {
     avatarIcon.textContent = "L";
     appTitle.textContent = "Léa, votre conseillère beauté & devis";
-    appSubtitle.textContent = "Google ADK 2.13 · Agentic RAG, Devis & Retours clients";
-    q.placeholder = "Demander un conseil soin, un devis personnalisé, un retour...";
+    appSubtitle.textContent = "Google ADK 2.13 · Agentic RAG, Devis, RDV Magasin & Retours";
+    q.placeholder = "Demander un conseil soin, un devis, un RDV magasin, un retour...";
   } else {
     avatarIcon.textContent = "💼";
     appTitle.textContent = "Copilot Opérations & Service Client";
@@ -517,7 +834,6 @@ function switchEngine(mode) {
     q.placeholder = "Consulter Gmail, agenda Google Calendar, documents Drive, réclamations...";
   }
 
-  // 2. Restore chat history or show greeting
   log.innerHTML = "";
   if (sessions[mode].html) {
     log.innerHTML = sessions[mode].html;
@@ -525,12 +841,18 @@ function switchEngine(mode) {
     greet(mode);
   }
   scroll();
+  updateAuthBar();
   checkPendingClaims();
 }
 
 async function checkPendingClaims() {
+  if (!authState.token || (authState.user && authState.user.role !== "reviewer")) {
+    opsStrip.classList.remove("visible");
+    if (tabCopilotBadge) tabCopilotBadge.style.display = "none";
+    return;
+  }
   try {
-    const res = await fetch("/claims/pending");
+    const res = await fetch("/claims/pending", { headers: authHeaders() });
     if (res.ok) {
       const claims = await res.json();
       const count = claims.length;
@@ -569,7 +891,7 @@ function greet(mode) {
   if (mode === "advisor") {
     const b = el("msg bot", `${md("Bonjour ! Je suis Léa. Je peux vous conseiller des soins sur-mesure, calculer votre devis de routine, comparer des produits et ouvrir un dossier de retour si besoin. Que souhaitez-vous faire ?")}<span class="msg-time">${timeStr()}</span>`);
     const c = el("chips");
-    ["Devis crème pour 90 jours", "Comparer sérum éclat et anti-âge", "Conseille-moi un nettoyant peau sensible", "Retourner ma commande CMD-1002 (réaction allergique)"].forEach(t => {
+    ["Devis crème pour 90 jours", "Prendre RDV avec une conseillère en magasin le 2026-12-05", "Comparer sérum éclat et anti-âge", "Retourner ma commande CMD-1002 (réaction allergique)"].forEach(t => {
       const btn = document.createElement("button"); btn.className = "chip"; btn.textContent = t;
       btn.onclick = () => { c.remove(); ask(t); }; c.appendChild(btn);
     });
@@ -589,6 +911,19 @@ function greet(mode) {
 
 document.getElementById("tabAdvisor").onclick = () => switchEngine("advisor");
 document.getElementById("tabCopilot").onclick = () => switchEngine("copilot");
+document.getElementById("tabOps").onclick = () => switchEngine("ops");
+document.getElementById("btnOpenAuth").onclick = () => openAuthModal("login");
+document.getElementById("btnLogout").onclick = () => logout();
+document.addEventListener("keydown", e => {
+  const modal = document.getElementById("authModal");
+  if (!modal.classList.contains("open")) return;
+  if (e.key === "Escape") closeAuthModal();
+  if (e.key === "Enter" && modal.contains(document.activeElement) && document.activeElement.tagName === "INPUT") {
+    e.preventDefault();
+    submitAuth();
+  }
+});
+restoreAuth();
 
 document.getElementById("f").onsubmit = e => {
   e.preventDefault(); const t = q.value; q.value = ""; ask(t);

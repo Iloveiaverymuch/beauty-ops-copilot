@@ -30,6 +30,7 @@ Ce répertoire regroupe les spécifications canoniques de l'ensemble des sous-sy
 | **SPEC-016** | [LLMOps KPIs, Honest Cost, Alerts & Eval Gate (W7)](SPEC-016-llmops-kpis-cost-alerts-and-eval-gate.md) | Honest `"unknown"` cost, BQ KPI DDL, SLO alerts, PII-redacted feedback loop, non-zero eval exit | `backend/llmops.py`, `backend/app.py`, `docs/LLMOPS_DASHBOARD.md`, `evals/advisor/run_agent_eval.py` | `tests/test_llmops_and_eval_gate.py` |
 | **SPEC-017** | [Real A2A Interoperability & Multi-Language Note (W8)](SPEC-017-a2a-interoperability-and-multilang-note.md) | `/.well-known/agent.json`, `/a2a/tasks/send`, A2A client, polyglot ADK note | `advisor/a2a.py`, `backend/app.py`, `docs/ADK_MULTI_LANGUAGE.md` | `tests/test_a2a_live_protocol.py` |
 | **SPEC-018** | [ADK Referent Kit & Agent Skills (W9)](SPEC-018-adk-referent-kit-and-skills.md) | Playbook, starter template, 1-hour workshop, 4 new skills | `docs/ADK_PLAYBOOK.md`, `templates/starter-agent/`, `docs/WORKSHOP_1H.md`, `.agents/skills/` | `tests/test_referent_kit.py` |
+| **SPEC-019** | [Real Register/Login & Enriched Auth/LLMOps UI](SPEC-019-real-auth-register-login-and-enriched-ui.md) | `scrypt` users DB, `/auth/register|login|me`, `/ops/summary`, appointment cards & Dev Console | `backend/auth.py`, `backend/app.py`, `backend/static/index.html`, `backend/ui_events.py` | `tests/test_auth_and_ops_ui.py` |
 
 ---
 
